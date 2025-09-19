@@ -1,0 +1,112 @@
+import { IEvent, ICommand, IQuery } from '@nestjs/cqrs';
+import { Type } from '@nestjs/common';
+export interface DomainEvent extends IEvent {
+    name: EventNames;
+}
+export interface EventStategy {
+    execute(eventPayload: DomainEvent): Promise<void>;
+}
+export declare enum EventNames {
+    OrderCreated = "OrderCreated",
+    CustomerRegistered = "CustomerRegistered",
+    PaymentReceived = "PaymentReceived"
+}
+export interface WorkflowEventData {
+    itemId?: number;
+    userId?: number;
+    orderId?: number;
+    customerId?: number;
+    amount?: number;
+    status?: string;
+    email?: string;
+    [key: string]: unknown;
+}
+export interface DomainEventWithData extends DomainEvent {
+    orderId?: number;
+    customerId?: number;
+    userId?: number;
+    amount?: number;
+    status?: string;
+    email?: string;
+}
+export interface ExecutionContext {
+    [nodeName: string]: {
+        data: unknown;
+        error?: Error;
+    };
+}
+export interface NodeParameters {
+    [key: string]: unknown;
+}
+export interface WorkflowNodeResult {
+    success: boolean;
+    data?: unknown;
+    error?: Error;
+}
+export interface NodeTypeHandler {
+    pattern: RegExp;
+    handler: (node: WorkflowNode, context: ExecutionContext) => Promise<unknown>;
+}
+export interface WorkflowNode {
+    id: string;
+    name: string;
+    type: string;
+    parameters: NodeParameters;
+    position: [number, number];
+}
+export interface WorkflowConnection {
+    [nodeName: string]: {
+        main: Array<Array<{
+            node: string;
+            type: string;
+            index: number;
+        }>>;
+    };
+}
+export interface WorkflowDefinition {
+    id: string;
+    name: string;
+    active: boolean;
+    nodes: WorkflowNode[];
+    connections: WorkflowConnection;
+}
+export declare enum StrategyNames {
+    CreateWelcomeTask = "CreateWelcomeTask",
+    SendConfirmationEmail = "SendConfirmationEmail"
+}
+export interface ICommandWithDto<TDto = unknown> extends ICommand {
+    readonly __dtoType?: TDto;
+}
+export interface IQueryWithDto<TDto = unknown> extends IQuery {
+    readonly __dtoType?: TDto;
+}
+export interface CommandConstructorWithDto<TDto = unknown, TCommand extends ICommand = ICommand> {
+    new (...args: unknown[]): TCommand;
+    fromDto(dto: TDto): TCommand;
+}
+export interface QueryConstructorWithDto<TDto = unknown, TQuery extends IQuery = IQuery> {
+    new (...args: unknown[]): TQuery;
+    fromDto(dto: TDto): TQuery;
+}
+export interface CommandRegistrationMetadata<TDto = unknown> {
+    name: string;
+    parametersDto: Type<TDto>;
+    commandClass: CommandConstructorWithDto<TDto>;
+}
+export interface QueryRegistrationMetadata<TDto = unknown> {
+    name: string;
+    parametersDto: Type<TDto>;
+    queryClass: QueryConstructorWithDto<TDto>;
+}
+export interface CommandFactory<TDto = unknown> {
+    (parameters: TDto): ICommand;
+}
+export interface QueryFactory<TDto = unknown> {
+    (parameters: TDto): IQuery;
+}
+export declare const AUTOMATION_COMMAND_METADATA: unique symbol;
+export declare const AUTOMATION_QUERY_METADATA: unique symbol;
+export interface AutomationRegistry {
+    commands: Map<string, CommandRegistrationMetadata>;
+    queries: Map<string, QueryRegistrationMetadata>;
+}

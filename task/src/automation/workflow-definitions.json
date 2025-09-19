@@ -1,0 +1,163 @@
+{
+  "workflows": [
+    {
+      "id": "100",
+      "name": "Welcome New Customer",
+      "active": true,
+      "nodes": [
+        {
+          "id": "1",
+          "name": "start",
+          "type": "domainEvent",
+          "parameters": {
+            "event_type": "CustomerRegisteredEvent"
+          },
+          "position": [250, 300]
+        },
+        {
+          "id": "2",
+          "name": "get_customer",
+          "type": "query.getCustomer",
+          "parameters": {
+            "customerId": "{{start.data.customerId}}"
+          },
+          "position": [450, 300]
+        },
+        {
+          "id": "3",
+          "name": "create_welcome_task",
+          "type": "command.createWelcomeTask",
+          "parameters": {
+            "customerId": "{{start.data.customerId}}",
+            "customerEmail": "{{start.data.email}}",
+            "priority": "high",
+            "note": "{{fn:concat 'Welcome customer ' get_customer.data.name ' - ' (fn:formatDate (fn:now) 'date')}}"
+          },
+          "position": [650, 200]
+        },
+        {
+          "id": "4",
+          "name": "send_welcome_email",
+          "type": "command.sendEmail",
+          "parameters": {
+            "to": "{{start.data.email}}",
+            "subject": "Welcome to our platform!",
+            "body": "{{fn:concat 'Hello ' get_customer.data.name ', welcome to our platform! Your account is now active.'}}",
+            "template": "welcome"
+          },
+          "position": [650, 400]
+        }
+      ],
+      "connections": {
+        "start": {
+          "main": [
+            [
+              {
+                "node": "get_customer",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "get_customer": {
+          "main": [
+            [
+              {
+                "node": "create_welcome_task",
+                "type": "main",
+                "index": 0
+              },
+              {
+                "node": "send_welcome_email",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "101",
+      "name": "Process Order Payment",
+      "active": true,
+      "nodes": [
+        {
+          "id": "1",
+          "name": "start",
+          "type": "domainEvent",
+          "parameters": {
+            "event_type": "PaymentReceivedEvent"
+          },
+          "position": [250, 300]
+        },
+        {
+          "id": "2",
+          "name": "get_order",
+          "type": "query.getOrder",
+          "parameters": {
+            "orderId": "{{start.data.orderId}}"
+          },
+          "position": [450, 300]
+        },
+        {
+          "id": "3",
+          "name": "get_customer",
+          "type": "query.getCustomer",
+          "parameters": {
+            "customerId": "{{start.data.customerId}}"
+          },
+          "position": [650, 300]
+        },
+        {
+          "id": "4",
+          "name": "send_confirmation_email",
+          "type": "command.sendEmail",
+          "parameters": {
+            "to": "{{get_customer.data.email}}",
+            "subject": "Payment Confirmed - Order #{{start.data.orderId}}",
+            "body": "{{fn:concat 'Hello ' get_customer.data.name ', your payment of $' start.data.amount ' has been received for order #' start.data.orderId}}",
+            "template": "payment_confirmation"
+          },
+          "position": [850, 300]
+        }
+      ],
+      "connections": {
+        "start": {
+          "main": [
+            [
+              {
+                "node": "get_order",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "get_order": {
+          "main": [
+            [
+              {
+                "node": "get_customer",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "get_customer": {
+          "main": [
+            [
+              {
+                "node": "send_confirmation_email",
+                "type": "main",
+                "index": 0
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}
